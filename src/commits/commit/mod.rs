@@ -4,32 +4,35 @@ use anyhow::{Context, Result};
 use log::{debug, trace};
 use regex::Regex;
 
-// Expand the shared scope pattern to a string literal for concat!().
-macro_rules! optional_scope {
-    () => {
-        r"(\(([[:alnum:][:space:]_-])*\))?"
-    };
-}
+const OPTIONAL_PRECEDING_WHITESPACE: &str = "^([[:space:]])*";
+const ANY_CHARACTER_REGEX: &str = "([[:digit:]]|[[:alpha:]])+";
+const OPTIONAL_ANY_REGEX: &str = "([[:digit:]]|[[:alpha:]]|_|-|[[:space:]])*";
 
-const MAJOR_TITLE_PATTERN: &str = concat!(
-    r"(?i)^([[:space:]])*(([[:alnum:]])+)(!",
-    optional_scope!(),
-    "|",
-    optional_scope!(),
-    "!):"
-);
-const MAJOR_FOOTER_PATTERN: &str = r"\nBREAKING([ -])CHANGE:";
-const MINOR_PATTERN: &str = concat!(r"(?i)^([[:space:]])*feat", optional_scope!(), ":");
-const PATCH_PATTERN: &str = concat!(r"(?i)^([[:space:]])*fix", optional_scope!(), ":");
-
-static MAJOR_TITLE_INCREMENT_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(MAJOR_TITLE_PATTERN).unwrap());
+static OPTIONAL_SCOPE_REGEX: LazyLock<String> =
+    LazyLock::new(|| format!(r"(\({OPTIONAL_ANY_REGEX}\))?"));
+static MAJOR_TITLE_INCREMENT_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?i){OPTIONAL_PRECEDING_WHITESPACE}({ANY_CHARACTER_REGEX})(!{}|{}!):",
+        *OPTIONAL_SCOPE_REGEX, *OPTIONAL_SCOPE_REGEX
+    ))
+    .unwrap()
+});
 static MAJOR_FOOTER_INCREMENT_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(MAJOR_FOOTER_PATTERN).unwrap());
-static MINOR_INCREMENT_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(MINOR_PATTERN).unwrap());
-static PATCH_INCREMENT_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(PATCH_PATTERN).unwrap());
+    LazyLock::new(|| Regex::new("\nBREAKING( |-)CHANGE:").unwrap());
+static PATCH_INCREMENT_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?i){OPTIONAL_PRECEDING_WHITESPACE}fix{}:",
+        *OPTIONAL_SCOPE_REGEX
+    ))
+    .unwrap()
+});
+static MINOR_INCREMENT_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?i){OPTIONAL_PRECEDING_WHITESPACE}feat{}:",
+        *OPTIONAL_SCOPE_REGEX
+    ))
+    .unwrap()
+});
 
 pub(super) struct Commit {
     message: String,
