@@ -27,7 +27,6 @@ semver = "1.0.20"
 
 # For parsing commit messages.
 regex = "1.10.2"
-lazy_static = "1.4.0"
 
 # For enum from _str etc for CLI usage.
 strum = "0.28.0"

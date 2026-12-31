@@ -1,39 +1,26 @@
+use std::sync::OnceLock;
+
 use anyhow::{Context, Result};
 use log::{debug, trace};
 use regex::Regex;
 
-const OPTIONAL_PRECEDING_WHITESPACE: &str = "^([[:space:]])*";
-const ANY_CHARACTER_REGEX: &str = "([[:digit:]]|[[:alpha:]])+";
-const OPTIONAL_ANY_REGEX: &str = "([[:digit:]]|[[:alpha:]]|_|-|[[:space:]])*";
-
-lazy_static! {
-    static ref OPTIONAL_SCOPE_REGEX: String = format!(r"(\({OPTIONAL_ANY_REGEX}\))?");
-    static ref MAJOR_TITLE_INCREMENT_REGEX: Regex = Regex::new(
-        format!(
-            r"(?i){OPTIONAL_PRECEDING_WHITESPACE}({ANY_CHARACTER_REGEX})(!{}|{}!):",
-            *OPTIONAL_SCOPE_REGEX, *OPTIONAL_SCOPE_REGEX
-        )
-        .as_str()
-    )
-    .unwrap();
-    static ref MAJOR_FOOTER_INCREMENT_REGEX: Regex = Regex::new("\nBREAKING( |-)CHANGE:").unwrap();
-    static ref PATCH_INCREMENT_REGEX: Regex = Regex::new(
-        format!(
-            r"(?i){OPTIONAL_PRECEDING_WHITESPACE}fix{}:",
-            *OPTIONAL_SCOPE_REGEX
-        )
-        .as_str()
-    )
-    .unwrap();
-    static ref MINOR_INCREMENT_REGEX: Regex = Regex::new(
-        format!(
-            r"(?i){OPTIONAL_PRECEDING_WHITESPACE}feat{}:",
-            *OPTIONAL_SCOPE_REGEX
-        )
-        .as_str()
-    )
-    .unwrap();
+// Expand the shared scope pattern to a string literal for concat!().
+macro_rules! optional_scope {
+    () => {
+        r"(\(([[:alnum:][:space:]_-])*\))?"
+    };
 }
+
+const MAJOR_TITLE_PATTERN: &str = concat!(
+    r"(?i)^([[:space:]])*(([[:alnum:]])+)(!",
+    optional_scope!(),
+    "|",
+    optional_scope!(),
+    "!):"
+);
+const MAJOR_FOOTER_PATTERN: &str = r"\nBREAKING([ -])CHANGE:";
+const MINOR_PATTERN: &str = concat!(r"(?i)^([[:space:]])*feat", optional_scope!(), ":");
+const PATCH_PATTERN: &str = concat!(r"(?i)^([[:space:]])*fix", optional_scope!(), ":");
 
 pub(super) struct Commit {
     message: String,
@@ -70,7 +57,10 @@ impl Commit {
     }
 
     fn is_major_title_increment(&self) -> bool {
-        match MAJOR_TITLE_INCREMENT_REGEX.is_match(&self.message) {
+        static REGEX: OnceLock<Regex> = OnceLock::new();
+        let regex = REGEX.get_or_init(|| Regex::new(MAJOR_TITLE_PATTERN).unwrap());
+
+        match regex.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a major title Semantic Versioning increment commit message.",
@@ -83,7 +73,10 @@ impl Commit {
     }
 
     fn is_major_footer_increment(&self) -> bool {
-        match MAJOR_FOOTER_INCREMENT_REGEX.is_match(&self.message) {
+        static REGEX: OnceLock<Regex> = OnceLock::new();
+        let regex = REGEX.get_or_init(|| Regex::new(MAJOR_FOOTER_PATTERN).unwrap());
+
+        match regex.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a major footer Semantic Versioning increment commit message.",
@@ -96,7 +89,10 @@ impl Commit {
     }
 
     pub(super) fn is_minor_increment(&self) -> bool {
-        match MINOR_INCREMENT_REGEX.is_match(&self.message) {
+        static REGEX: OnceLock<Regex> = OnceLock::new();
+        let regex = REGEX.get_or_init(|| Regex::new(MINOR_PATTERN).unwrap());
+
+        match regex.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a minor Semantic Versioning increment commit message.",
@@ -109,7 +105,10 @@ impl Commit {
     }
 
     pub(super) fn is_patch_increment(&self) -> bool {
-        match PATCH_INCREMENT_REGEX.is_match(&self.message) {
+        static REGEX: OnceLock<Regex> = OnceLock::new();
+        let regex = REGEX.get_or_init(|| Regex::new(PATCH_PATTERN).unwrap());
+
+        match regex.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a patch Semantic Versioning increment commit message.",
