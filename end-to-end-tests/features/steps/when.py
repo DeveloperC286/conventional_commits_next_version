@@ -40,3 +40,8 @@ def set_calculation_mode(context, calculation_mode):
 @when('the argument --current-version is provided as "{current_version}".')
 def set_current_version(context, current_version):
     context.arguments += f" --current-version {current_version} "
+
+
+@when('the argument --output is provided as "{output}".')
+def set_output(context, output):
+    context.arguments += f" --output {output} "

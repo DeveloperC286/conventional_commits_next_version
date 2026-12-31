@@ -1,8 +1,14 @@
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use semver::{Error, Version};
 
 pub use crate::calculation_mode::CalculationMode;
 pub use crate::history_mode::HistoryMode;
+
+#[derive(Clone, Debug, ValueEnum)]
+pub(crate) enum OutputFormat {
+    Text,
+    Json,
+}
 
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
@@ -40,6 +46,16 @@ pub(crate) struct Arguments {
         help = "This semantic version is asserted to be equal or larger than the calculated semantic version. The calculated semantic version is not printed to standard out. If the assertion is not met then it exits with a non zero exit code."
     )]
     pub(crate) current_version: Option<Version>,
+
+    #[arg(
+        long,
+        value_name = "FORMAT",
+        value_enum,
+        ignore_case = true,
+        default_value = "text",
+        help = "Print the next version as plain text or a JSON object with a next_version field. --current-version suppresses this output."
+    )]
+    pub(crate) output: OutputFormat,
 
     #[arg(
         long,
