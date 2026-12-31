@@ -1,4 +1,4 @@
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
 use log::{debug, trace};
@@ -21,6 +21,15 @@ const MAJOR_TITLE_PATTERN: &str = concat!(
 const MAJOR_FOOTER_PATTERN: &str = r"\nBREAKING([ -])CHANGE:";
 const MINOR_PATTERN: &str = concat!(r"(?i)^([[:space:]])*feat", optional_scope!(), ":");
 const PATCH_PATTERN: &str = concat!(r"(?i)^([[:space:]])*fix", optional_scope!(), ":");
+
+static MAJOR_TITLE_INCREMENT_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(MAJOR_TITLE_PATTERN).unwrap());
+static MAJOR_FOOTER_INCREMENT_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(MAJOR_FOOTER_PATTERN).unwrap());
+static MINOR_INCREMENT_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(MINOR_PATTERN).unwrap());
+static PATCH_INCREMENT_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(PATCH_PATTERN).unwrap());
 
 pub(super) struct Commit {
     message: String,
@@ -57,10 +66,7 @@ impl Commit {
     }
 
     fn is_major_title_increment(&self) -> bool {
-        static REGEX: OnceLock<Regex> = OnceLock::new();
-        let regex = REGEX.get_or_init(|| Regex::new(MAJOR_TITLE_PATTERN).unwrap());
-
-        match regex.is_match(&self.message) {
+        match MAJOR_TITLE_INCREMENT_REGEX.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a major title Semantic Versioning increment commit message.",
@@ -73,10 +79,7 @@ impl Commit {
     }
 
     fn is_major_footer_increment(&self) -> bool {
-        static REGEX: OnceLock<Regex> = OnceLock::new();
-        let regex = REGEX.get_or_init(|| Regex::new(MAJOR_FOOTER_PATTERN).unwrap());
-
-        match regex.is_match(&self.message) {
+        match MAJOR_FOOTER_INCREMENT_REGEX.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a major footer Semantic Versioning increment commit message.",
@@ -89,10 +92,7 @@ impl Commit {
     }
 
     pub(super) fn is_minor_increment(&self) -> bool {
-        static REGEX: OnceLock<Regex> = OnceLock::new();
-        let regex = REGEX.get_or_init(|| Regex::new(MINOR_PATTERN).unwrap());
-
-        match regex.is_match(&self.message) {
+        match MINOR_INCREMENT_REGEX.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a minor Semantic Versioning increment commit message.",
@@ -105,10 +105,7 @@ impl Commit {
     }
 
     pub(super) fn is_patch_increment(&self) -> bool {
-        static REGEX: OnceLock<Regex> = OnceLock::new();
-        let regex = REGEX.get_or_init(|| Regex::new(PATCH_PATTERN).unwrap());
-
-        match regex.is_match(&self.message) {
+        match PATCH_INCREMENT_REGEX.is_match(&self.message) {
             true => {
                 debug!(
                     "{:?} matches a patch Semantic Versioning increment commit message.",

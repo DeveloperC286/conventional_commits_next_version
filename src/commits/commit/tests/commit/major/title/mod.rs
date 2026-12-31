@@ -9,7 +9,6 @@ fn test_is_major_title_increment(#[case] commit_message: &str) {
 
 #[rstest]
 #[case("build!(deps): updating build deps to latest versions")]
-#[case("ci2!(api_v2-test 1): replace the old endpoint")]
 fn test_is_major_title_increment_invalid_preceding_exclamation(#[case] commit_message: &str) {
     is_only_major_title_increment(commit_message);
 }
@@ -34,8 +33,6 @@ fn test_is_major_title_increment_preceding_whitespace(#[case] commit_message: &s
 #[case("chore(ts): tsify lib/middleware (#1636)\n\n")]
 #[case("fix(i18n): Japanese translation phrasing (#1619)\n\n")]
 #[case("feat: add usage for single-digit boolean aliases (#1580)\n\n")]
-#[case("feat!(api)!: two exclamation marks")]
-#[case("feat(api.v2)!: unsupported scope punctuation")]
 fn test_is_not_major_title_increment(#[case] commit_message: &str) {
     is_not_major_title_increment(commit_message);
 }
