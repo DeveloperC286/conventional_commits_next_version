@@ -1,3 +1,4 @@
+import json
 import re
 
 from assertions import (
@@ -23,6 +24,24 @@ def assert_returned_and_expected_next_version(context, expected_next_version):
     assert_no_errors(result)
     assert_command_successful(result)
     assert_next_version(result, expected_next_version)
+
+
+@then('the returned JSON should give the next version as "{expected_next_version}".')
+def assert_json_next_version(context, expected_next_version):
+    result = execute_conventional_commits_next_version(context)
+
+    assert_command_successful(result)
+    assert_no_errors(result)
+    assert json.loads(result.stdout) == {"next_version": expected_next_version}, result.stdout
+
+
+@then('the output format "{output}" is rejected.')
+def assert_invalid_output_format(context, output):
+    result = execute_conventional_commits_next_version(context)
+
+    assert_no_output(result)
+    assert result.exit_code == 2, result.stderr
+    assert_error_contains(result, f"invalid value '{output}' for '--output <FORMAT>'")
 
 
 @then('the current version assertion passes.')

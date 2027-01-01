@@ -16,6 +16,7 @@ A tooling and language agnostic utility to calculate the next semantic version b
 
 
 - [Usage](#usage)
+  - [Output Format](#output-format)
   - [Usage - Consecutive Mode](#usage-consecutive-mode)
   - [Usage - Batch Mode](#usage-batch-mode)
 - [Examples](#examples)
@@ -39,6 +40,22 @@ The only required arguments are `--from-version <version>` and a final positiona
 
 The next semantic version can be calculated using a variety of calculation modes.
 Currently there are two modes: consecutive and batch mode.
+
+
+### Output Format
+By default, the command prints just the next version, for example `1.2.4`. You can also select this format with `--output text`.
+Use `--output json` with either a Git reference or standard input to get a JSON object with a single string field, `next_version`.
+
+```sh
+printf '%s\n' 'fix: correct a tag' | conventional_commits_next_version --from-version 1.2.3 --output json -
+```
+
+```json
+{"next_version":"1.2.4"}
+```
+
+Logs and errors go to standard error. With `--current-version`, standard output stays empty in both formats.
+Check the exit code to see whether the assertion passed.
 
 
 ### Usage - Consecutive Mode

@@ -8,7 +8,7 @@ use clap::Parser;
 use git2::Repository;
 use log::{debug, error, info};
 
-use crate::cli::Arguments;
+use crate::cli::{Arguments, OutputFormat};
 use crate::commits::Commits;
 
 mod calculation_mode;
@@ -77,7 +77,11 @@ fn run(arguments: Arguments) -> Result<()> {
             "The current version {current_version} is larger or equal to the expected version {expected_version}."
         );
     } else {
-        print!("{expected_version}");
+        match arguments.output {
+            OutputFormat::Text => print!("{expected_version}"),
+            // A validated SemVer contains no characters that need JSON escaping.
+            OutputFormat::Json => print!(r#"{{"next_version":"{expected_version}"}}"#),
+        }
     }
 
     Ok(())
